@@ -1,8 +1,8 @@
-# Wplayer Drive 1.2.0
+# Wplayer Drive 1.3.0
 
-[Download the ARMv7 APK](https://github.com/thiccguy21/wplayer-drive/releases/download/v1.2.0/Wplayer-Drive-1.2.0-armv7.apk) · [Release notes](https://github.com/thiccguy21/wplayer-drive/releases/tag/v1.2.0) · [Buildable source](Wplayer-Drive-source.zip)
+[Download the ARMv7 APK](https://github.com/thiccguy21/wplayer-drive/releases/download/v1.3.0/Wplayer-Drive-1.3.0-armv7.apk) · [Release notes](https://github.com/thiccguy21/wplayer-drive/releases/tag/v1.3.0) · [Buildable source](Wplayer-Drive-source.zip)
 
-This version updates Drive 1.2 Test in place and installs separately from 1.0.
+This version updates Drive 1.2.0 and 1.2 Test in place and installs separately from 1.0.
 A standalone, unofficial Android USB video player for landscape ARMv7 head units. The Java interface and Rust JNI adapter use playback libraries from [Wplayer v0.1.32](https://github.com/rapidrabbit76/Wplayer/releases/tag/v0.1.32). This package installs alongside the original app.
 
 ## First drive
@@ -28,7 +28,7 @@ GPL-3.0-or-later. The JNI adapter adapts the surface handling and player setting
 
 ## Rebuilding on Linux
 
-Install OpenJDK 21, Android SDK platform 35 and build tools 35.0.0, zip, unzip and binutils. Use Rust 1.85 with the armv7-linux-androideabi target. Set SDK to an absolute working directory containing [ecj.jar 3.38](https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar) and [wp.apk](https://github.com/thiccguy21/wplayer-drive/releases/download/v1.0.0-test/Wplayer-Drive-armv7.apk). The script checks the release digest before extracting libraries.
+Install OpenJDK 21, Android SDK platform 35 and build tools 35.0.0, zip, unzip and binutils. Install Python 3 and the Rust llvm-tools-preview component. Use Rust 1.85 with the armv7-linux-androideabi target. Set SDK to an absolute working directory containing [ecj.jar 3.38](https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar) and [wp.apk](https://github.com/thiccguy21/wplayer-drive/releases/download/v1.0.0-test/Wplayer-Drive-armv7.apk). The script checks the release digest before extracting libraries.
 
 ```bash
 export SDK="$HOME/drive-deps"
@@ -43,15 +43,22 @@ export KPASS
 keytool -genkeypair -keystore "$KEYSTORE" -storepass:env KPASS -alias drive -keyalg RSA -keysize 3072 -validity 9000 -dname 'CN=Drive Test'
 bash tests/run.sh
 bash build.sh
+python3 tests/package.py
 ```
 
-Output is out/Wplayer-Drive-1.2.0-armv7.apk. Keep the signing key outside the repository.
+Output is out/Wplayer-Drive-1.3.0-armv7.apk. Keep the signing key outside the repository.
 
-## 1.2 playback
+## Playback in 1.3.0
 
-This separate package uses the unchanged playback libraries from the 1.0 test release. Save that APK as wp.apk when rebuilding. The signing key stays outside the source archive.
+For 720p30 HEVC start with **Settings → Performance and cache → Low-power preset**. This selects Auto on Android 10+, adaptive catch-up, automatic thread count and no thumbnails. Switch Previews back to Adaptive to see the grid images again. The Android player is the only backend on Android 8–9. CPU thread, catch-up and read-ahead settings apply to mpv only.
 
-Auto uses the mpv gpu renderer and tries MediaCodec before falling back to software. Direct uses mediacodec_embed and may fail or stretch the picture on some displays. Use Auto again if that happens. Software uses automatic thread selection and may drop late frames to keep up with sound. The fps number estimates the video filter rate, not measured display refresh. Drops combine decoder and output counters when available. The Android player has no mpv counters. Settings → HEVC decoder report shows the capabilities reported for 1280 × 720 at 30 fps. This is a capability query, not a playback benchmark.
+In Auto, mpv tries MediaCodec with GPU output and can fall back to software. If startup fails, Drive can retry the same video using Direct, Compatibility, Android player and Software. Manual settings pin the selected mode. Direct and Android output fit the video to the screen. Firmware may still report successful playback on a blank screen. Try Compatibility in that case. No setting adds hardware HEVC support to an unsupported chip.
+
+The HEVC decoder report includes Android's advertised 720p30 capabilities and a playback snapshot. D and V count decoder and video output drops separately. Filter fps estimates filter throughput. A/V offset and buffered time are shown when available. The Android player lacks mpv counters. The startup watchdog can report a blocked native open but cannot forcibly unwind a frozen driver.
+
+Compatible mpv sessions can stay open at normal end of file. The player checks for stalled playback clocks and delays expensive preview work during startup or playback pressure. Auto can enable decoder frame dropping after repeated overload and restore normal output after recovery. This trades some video frames for closer sync. For USB troubleshooting, compare the same video on internal storage before enabling read-ahead.
+
+A readable saved video can start while the directory refreshes. New shuffle each cycle is optional. The local SQLite index reuses tags for unchanged files and stores history separately from resume checkpoints. Previews use a memory cache and a disk cache pruned at 64 MiB or 4,000 entries. Files without dependable size and modification data get session-only previews.
 
 ## Library
 
@@ -59,4 +66,4 @@ Choose a USB folder first. Use Library on the player or home screen to switch be
 
 Choose Sort and toggle ascending or descending. The 17 choices are file name, title, artist, album, track number, year, duration, modified date, file size, pixel count, folder, extension, last played, play count, favorites, queue order and random. Sorting and filtering affect browsing only. The player follows its existing queue. Select Random again for another order. Play counts measure starts with a reported position rather than completed plays.
 
-The browser reads tags on one low-priority worker, generates visible previews and caches them locally. Android 10+ tries a silent mpv frame when the Android retriever fails. Missing tags fall back to file names, with a placeholder for unavailable images. Android Settings → Apps → Wplayer Drive 1.2 → Storage → Clear storage removes all local data. Host tests do not cover screen layout, Android storage, on-device thumbnail decoding or the speed of real hardware.
+The browser reads tags on one low-priority worker, generates visible previews and caches them locally. Adaptive previews on Android 10+ can use a silent mpv frame when the Android retriever fails. Pause software playback to allow the fallback. Missing tags fall back to file names, with a placeholder for unavailable images. Android Settings → Apps → Wplayer Drive 1.3 → Storage → Clear storage removes all local data. Host tests do not cover screen layout, Android storage, on-device thumbnail decoding or the speed of real hardware.
