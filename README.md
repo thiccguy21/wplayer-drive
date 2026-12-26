@@ -1,5 +1,8 @@
-# Wplayer Drive
+# Wplayer Drive 1.2.0
 
+[Download the ARMv7 APK](https://github.com/thiccguy21/wplayer-drive/releases/download/v1.2.0/Wplayer-Drive-1.2.0-armv7.apk) · [Release notes](https://github.com/thiccguy21/wplayer-drive/releases/tag/v1.2.0) · [Buildable source](Wplayer-Drive-source.zip)
+
+This version updates Drive 1.2 Test in place and installs separately from 1.0.
 A standalone, unofficial Android USB video player for landscape ARMv7 head units. The Java interface and Rust JNI adapter use playback libraries from [Wplayer v0.1.32](https://github.com/rapidrabbit76/Wplayer/releases/tag/v0.1.32). This package installs alongside the original app.
 
 ## First drive
@@ -17,7 +20,7 @@ The app requests no internet access. The system folder picker is the narrower pe
 
 ## Status
 
-Test build for **armeabi-v7a**. Android 10+ uses libmpv with MediaCodec and software options. Android 8–9 uses only the platform player. ARM64-only devices cannot install this package. No physical head unit testing has been performed. Host tests cover folder filtering, recursion, shuffle, wraparound and restoring queue order. The supplied APK is signed with a local test certificate. A build signed with a different key requires uninstalling this one first.
+Release for **armeabi-v7a**. Android 10+ uses libmpv with MediaCodec and software options. Android 8–9 uses only the platform player. ARM64-only devices cannot install this package. No physical head unit testing has been performed. Host tests cover folder filtering, recursion, shuffle, wraparound and restoring queue order. The supplied APK is signed with a local test certificate. A build signed with a different key requires uninstalling this one first.
 
 ## Source and license
 
@@ -25,7 +28,7 @@ GPL-3.0-or-later. The JNI adapter adapts the surface handling and player setting
 
 ## Rebuilding on Linux
 
-Install OpenJDK 21, Android SDK platform 35 and build tools 35.0.0, zip, unzip and binutils. Use Rust 1.85 with the armv7-linux-androideabi target. Set SDK to an absolute working directory containing [ecj.jar 3.38](https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar) and [wp.apk](https://github.com/rapidrabbit76/Wplayer/releases/download/v0.1.32/wplayer-v0.1.32.apk). The script checks the release digest before extracting libraries.
+Install OpenJDK 21, Android SDK platform 35 and build tools 35.0.0, zip, unzip and binutils. Use Rust 1.85 with the armv7-linux-androideabi target. Set SDK to an absolute working directory containing [ecj.jar 3.38](https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar) and [wp.apk](https://github.com/thiccguy21/wplayer-drive/releases/download/v1.0.0-test/Wplayer-Drive-armv7.apk). The script checks the release digest before extracting libraries.
 
 ```bash
 export SDK="$HOME/drive-deps"
@@ -42,4 +45,18 @@ bash tests/run.sh
 bash build.sh
 ```
 
-Output is out/Wplayer-Drive-armv7.apk. Keep the signing key outside the repository.
+Output is out/Wplayer-Drive-1.2.0-armv7.apk. Keep the signing key outside the repository.
+
+## 1.2 playback
+
+This separate package uses the unchanged playback libraries from the 1.0 test release. Save that APK as wp.apk when rebuilding. The signing key stays outside the source archive.
+
+Auto uses the mpv gpu renderer and tries MediaCodec before falling back to software. Direct uses mediacodec_embed and may fail or stretch the picture on some displays. Use Auto again if that happens. Software uses automatic thread selection and may drop late frames to keep up with sound. The fps number estimates the video filter rate, not measured display refresh. Drops combine decoder and output counters when available. The Android player has no mpv counters. Settings → HEVC decoder report shows the capabilities reported for 1280 × 720 at 30 fps. This is a capability query, not a playback benchmark.
+
+## Library
+
+Choose a USB folder first. Use Library on the player or home screen to switch between a thumbnail grid and a list. A tap plays the selected video. Hold a tile to star it and use Favorites to filter. The search box checks words across file name, tags, year and folder, with case and accent folding. Clear removes the search words. The current folder is the library. Turn on Include subfolders to cover the full drive.
+
+Choose Sort and toggle ascending or descending. The 17 choices are file name, title, artist, album, track number, year, duration, modified date, file size, pixel count, folder, extension, last played, play count, favorites, queue order and random. Sorting and filtering affect browsing only. The player follows its existing queue. Select Random again for another order. Play counts measure starts with a reported position rather than completed plays.
+
+The browser reads tags on one low-priority worker, generates visible previews and caches them locally. Android 10+ tries a silent mpv frame when the Android retriever fails. Missing tags fall back to file names, with a placeholder for unavailable images. Android Settings → Apps → Wplayer Drive 1.2 → Storage → Clear storage removes all local data. Host tests do not cover screen layout, Android storage, on-device thumbnail decoding or the speed of real hardware.
